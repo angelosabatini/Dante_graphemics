@@ -40,7 +40,34 @@ token_length_by_canto <- df_tok %>%
   mutate(canto_global = row_number())
 
 # -------------------------------------------------------------------
-# 3) Statistical summaries reported in the manuscript
+# 3) Mean number of tokens per verse by canto
+# -------------------------------------------------------------------
+
+n_verse <- readRDS("data/Divina_Commedia.RdS") %>%
+  group_by(cantica, canto, canto_id) %>%
+  summarise(
+    n_verse = n_distinct(verse_id),
+    .groups = "drop"
+  )
+
+token_number_by_canto <- df_tok %>%
+  group_by(cantica, canto, canto_id) %>%
+  summarise(
+    token_number = n(),
+    .groups = "drop"
+  ) %>%
+  left_join(
+    n_verse,
+    by = c("cantica", "canto", "canto_id")
+  ) %>%
+  arrange(cantica, canto_id) %>%
+  mutate(
+    canto_global = row_number(),
+    mean_token_number = token_number / n_verse
+  )
+
+# -------------------------------------------------------------------
+# 4) Statistical summaries
 # -------------------------------------------------------------------
 
 spearman_token_length <- suppressWarnings(
@@ -50,6 +77,22 @@ spearman_token_length <- suppressWarnings(
     method = "spearman",
     exact = FALSE
   )
+)
+
+spearman_token_number <- suppressWarnings(
+  cor.test(
+    token_number_by_canto$canto_global,
+    token_number_by_canto$mean_token_number,
+    method = "spearman",
+    exact = FALSE
+  )
+)
+
+cor.test(
+  token_length_by_canto$mean_token_length,
+  token_number_by_canto$mean_token_number,
+  method = "spearman",
+  exact = FALSE
 )
 
 token_length_trend <- tibble(
@@ -75,6 +118,40 @@ token_length_kw <- tibble(
 
 token_length_dunn <- token_length_by_canto %>%
   dunn_test(mean_token_length ~ cantica, p.adjust.method = "holm")
+
+token_number_kw <- tibble(
+  variable = "mean_token_number",
+  p_value = kruskal.test(
+    mean_token_number ~ cantica,
+    data = token_number_by_canto
+  )$p.value
+)
+
+token_number_dunn <- token_number_by_canto %>%
+  dunn_test(mean_token_number ~ cantica, p.adjust.method = "holm")
+
+token_length_summary <- token_length_by_canto %>%
+  group_by(cantica) %>%
+  summarise(
+    n = n(),
+    mean = mean(mean_token_length),
+    median = median(mean_token_length),
+    sd = sd(mean_token_length),
+    IQR = IQR(mean_token_length),
+    .groups = "drop"
+  )
+
+token_number_summary <- token_number_by_canto %>%
+  group_by(cantica) %>%
+  summarise(
+    n = n(),
+    mean = mean(mean_token_number),
+    median = median(mean_token_number),
+    sd = sd(mean_token_number),
+    IQR = IQR(mean_token_number),
+    .groups = "drop"
+  )
+
 
 spearman_token_length_apo <- suppressWarnings(
   cor.test(

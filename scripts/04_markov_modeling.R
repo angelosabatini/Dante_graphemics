@@ -152,7 +152,7 @@ p_fig_4 <- ggplot(
       "Inferno" = "#d73027",
       "Purgatorio" = "#fdae01",
       "Paradiso" = "#56B4E9"
-    )
+     )
   ) +
   coord_cartesian(ylim = c(0.76, 0.82)) +
   labs(
